@@ -1,0 +1,50 @@
+version: '3.9'
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: mongo-db
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=demo
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - app-network
+
+  backend:
+    image: hello8989/backendapp:latest
+    container_name: backend-app
+    environment:
+      - MONGO_HOST=mongo
+      - MONGO_PORT=27017
+      - SERVER_PORT=8080
+    ports:
+      - "8080:8080"   # ✅ use consistent standard port
+    depends_on:
+      - mongo
+    networks:
+      - app-network
+
+  frontend:
+    image: hello8989/frontapp:latest
+    container_name: frontend-app
+    environment:
+      # ✅ change backend URL to localhost for browser
+      # Browsers can't resolve "backend" (it's internal Docker DNS)
+      - REACT_APP_BACKEND_URL=http://localhost:8080
+    ports:
+      - "3000:80"     # ✅ use the standard React/NGINX port
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+volumes:
+  mongo-data:
+
+networks:
+  app-network:
+    driver: bridge
+
